@@ -2,15 +2,6 @@ import { getSetting } from "./db";
 import { resolvePeriod } from "./periods";
 import { getAppSettings, getLatestState, getSummary } from "./stats";
 
-export function widgetTokenValid(request: Request): boolean {
-  const expected = process.env.WIDGET_TOKEN;
-  if (!expected) return true;
-  const url = new URL(request.url);
-  const auth = request.headers.get("authorization");
-  const given = url.searchParams.get("token") ?? (auth?.startsWith("Bearer ") ? auth.slice(7) : null);
-  return given === expected;
-}
-
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
 export function buildSummaryPayload(params: { period?: string; from?: string; to?: string }) {

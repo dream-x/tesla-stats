@@ -91,6 +91,21 @@ Data comes from the official [Tesla Fleet API](https://developer.tesla.com/docs/
 > [!NOTE]
 > The Fleet API has **no history endpoint** for trips or odometer, so statistics start accumulating once you connect. Past data can be entered manually on the *Data* page.
 
+### Battery voltage imbalance
+
+The **Health** page can display the latest difference between the highest and lowest battery cell-group voltages in millivolts. These readings come from [Tesla Fleet Telemetry](https://developer.tesla.com/docs/fleet-api/fleet-telemetry). Tesla Stats continues polling the Fleet API for its existing readings.
+
+1. Run the [Tesla Fleet Telemetry server](https://github.com/teslamotors/fleet-telemetry#configuring-and-running-the-service) with a Redis dispatcher that supports per-VIN channels, such as Fleet Telemetry v0.10.2. Set `transmit_decoded_records` to `true`, include `redis` in `records.V`, and set `redis.publish_vin_topics` to `true`.
+2. Set `TESLA_VIN` and `TESLA_TELEMETRY_REDIS_URL` in Tesla Stats. Use a URL reachable from the app container, such as `redis://redis:6379` on a shared private Docker network. Set `TESLA_TELEMETRY_NAMESPACE` to the collector's namespace if it differs from `tesla`. Restart Tesla Stats.
+3. Add the entries below to `config.fields` in the vehicle's telemetry configuration. On firmware 2026.26.6 or later use `include_fields` to send both in the same record. On older firmware omit `include_fields` and set both fields to the same interval. Tesla Stats records measurements when both fields arrive together.
+
+```json
+{
+  "BrickVoltageMin": { "interval_seconds": 60, "include_fields": ["BrickVoltageMax"] },
+  "BrickVoltageMax": { "interval_seconds": 60, "include_fields": ["BrickVoltageMin"] }
+}
+```
+
 ### API costs
 
 The Fleet API is paid, but Tesla includes a monthly free credit (≈ $10). The default polling uses a few thousand requests a month, which usually fits within that credit:
@@ -132,7 +147,6 @@ A native WidgetKit widget for the desktop and Notification Center.
 | `TZ` | system | Time zone for day and month boundaries |
 | `DATABASE_PATH` | `./data/tesla.db` | SQLite file |
 | `POLL_INTERVAL_MINUTES` / `POLL_ACTIVE_INTERVAL_MINUTES` | `10` / `2` | Polling cadence |
-| `BASIC_AUTH_USER` / `BASIC_AUTH_PASSWORD` | — | Password-protect the whole UI |
 | `WIDGET_TOKEN` | — | Token for `/api/summary`, `/api/poll` and `/widget` (`?token=` or `Authorization: Bearer`) |
 | `BACKUP_DIR` / `BACKUP_KEEP` | — / `14` | Daily `VACUUM INTO` backups, keeping the newest N |
 
@@ -154,7 +168,7 @@ Tariffs (flat AC/DC prices or time-of-use zones) and the currency are configured
 
 ## Security
 
-If the app is reachable from the internet, set `BASIC_AUTH_USER`/`BASIC_AUTH_PASSWORD` and `WIDGET_TOKEN`. Tesla tokens are stored in the local SQLite database: protect `data/` and your backups.
+The dashboard and settings are open to anyone who can reach the app. Use a private network or an authenticated reverse proxy to restrict access. `WIDGET_TOKEN` applies to the widget and its API endpoints. Protect `data/` and your backups, which contain Tesla tokens.
 
 ## Development
 

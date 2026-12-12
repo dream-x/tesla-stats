@@ -42,6 +42,19 @@ function open(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS idx_charges_started ON charges(started_at);
 
+    CREATE TABLE IF NOT EXISTS software_versions (
+      id INTEGER PRIMARY KEY,
+      observed_at INTEGER NOT NULL,
+      version TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS battery_imbalance (
+      vin TEXT PRIMARY KEY NOT NULL,
+      measured_at INTEGER NOT NULL,
+      min_volts REAL NOT NULL,
+      max_volts REAL NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT

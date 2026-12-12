@@ -141,7 +141,7 @@ export interface VehicleData {
     fast_charger_present?: boolean;
     fast_charger_type?: string;
   };
-  vehicle_state?: { odometer?: number };
+  vehicle_state?: { odometer?: number; car_version?: string };
   drive_state?: { shift_state?: string | null; speed?: number | null };
 }
 

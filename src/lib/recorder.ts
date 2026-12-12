@@ -38,6 +38,15 @@ export function recordVehicleData(data: VehicleData, now = Date.now()): { active
   const energy = cs.charge_energy_added ?? 0;
   const charging = isChargingState(cs.charging_state);
   const soc = cs.battery_level ?? null;
+  const version = data.vehicle_state?.car_version?.trim();
+
+  if (version) {
+    db.prepare(`
+      INSERT INTO software_versions (observed_at, version)
+      SELECT ?, ?
+      WHERE (SELECT version FROM software_versions ORDER BY id DESC LIMIT 1) IS NOT ?
+    `).run(now, version, version);
+  }
 
   if (odoMiles != null) {
     const odometerKm = odoMiles * MILES_TO_KM;

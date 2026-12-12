@@ -4,5 +4,9 @@ export async function register() {
     const { startBackups } = await import("./lib/ops");
     startPoller();
     startBackups();
+    if (process.env.TESLA_TELEMETRY_REDIS_URL?.trim()) {
+      const { startFleetTelemetry } = await import("./lib/fleet-telemetry");
+      startFleetTelemetry();
+    }
   }
 }

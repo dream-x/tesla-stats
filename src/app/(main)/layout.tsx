@@ -5,7 +5,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <header className="border-b border-white/10">
-        <nav className="mx-auto flex max-w-5xl items-center gap-5 px-4 py-3 text-sm">
+        <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm sm:gap-x-5">
           <Link href="/" className="font-semibold tracking-wide text-white">
             ⚡ Tesla Stats
           </Link>
@@ -14,6 +14,9 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
           </Link>
           <Link href="/data" className="text-neutral-400 hover:text-white">
             {t.nav.data}
+          </Link>
+          <Link href="/health" className="text-neutral-400 hover:text-white">
+            {t.nav.health}
           </Link>
           <Link href="/widget" className="text-neutral-400 hover:text-white">
             {t.nav.widget}

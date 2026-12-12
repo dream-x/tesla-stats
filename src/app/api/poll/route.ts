@@ -1,5 +1,5 @@
 import { pollOnce } from "@/lib/poller";
-import { widgetTokenValid } from "@/lib/summary";
+import { widgetTokenValid } from "@/lib/widget-auth";
 
 /** Lets an external cron trigger a poll (e.g. when the built-in poller is disabled). */
 export async function POST(request: Request) {
