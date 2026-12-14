@@ -4,6 +4,7 @@ import { BarChart } from "@/components/BarChart";
 import { getBatteryImbalance } from "@/lib/battery-imbalance";
 import { fmtDateTime, fmtNum } from "@/lib/format";
 import { t } from "@/lib/i18n";
+import { getVoltageStatus } from "@/lib/voltage-status";
 import { getVehicleHealth } from "@/lib/vehicle-health";
 
 export default function HealthPage() {
@@ -21,7 +22,7 @@ async function VehicleHealth() {
   await connection();
   const { capacity, parking, software } = getVehicleHealth();
   const imbalance = getBatteryImbalance();
-  const telemetryConfigured = process.env.TESLA_TELEMETRY_REDIS_URL?.trim() && process.env.TESLA_VIN?.trim();
+
   const recentCapacity = capacity.at(-1);
   const monthLabel = new Intl.DateTimeFormat(t.intlLocale, { month: "short", year: "2-digit" });
   const capacityBars = capacity.map(({ month, kwh }) => ({
@@ -63,7 +64,7 @@ async function VehicleHealth() {
             </>
           ) : (
             <p className="text-sm text-neutral-400">
-              {telemetryConfigured ? t.health.imbalanceWaiting : t.health.imbalanceSetup}
+              {t.health[await getVoltageStatus()]}
             </p>
           )}
         </section>
