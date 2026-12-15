@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { t } from "@/lib/i18n";
 import { isTeslaConfigured, TESLA_AUTH_URL, TESLA_SCOPES, teslaConfig } from "@/lib/tesla";
 
 export async function GET() {
@@ -17,7 +18,7 @@ export async function GET() {
     redirect_uri: c.redirectUri,
     scope: TESLA_SCOPES,
     state,
-    locale: "ru-RU",
+    locale: t.intlLocale,
     prompt: "login",
   }).toString();
   redirect(url.toString());

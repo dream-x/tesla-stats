@@ -13,11 +13,16 @@ export const PERIOD_OPTIONS: { key: PeriodKey; label: string }[] = (
   ["today", "7d", "month", "prev-month", "30d", "year"] as const
 ).map((key) => ({ key, label: t.periods[key] }));
 
+/** Longest custom range; keeps the chart (one bucket per month) and the query bounded. */
+const MAX_CUSTOM_YEARS = 20;
+
 function parseDate(s: string | undefined): Date | null {
   if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
   const [y, m, d] = s.split("-").map(Number);
   const date = new Date(y, m - 1, d);
-  return Number.isNaN(date.getTime()) ? null : date;
+  // Rejects overflowing dates such as 2026-02-31 and two-digit years that Date maps to 19xx.
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+  return date;
 }
 
 export function toDateInput(ts: number): string {
@@ -37,7 +42,8 @@ export function resolvePeriod(
   if (params.period === "custom") {
     const f = parseDate(params.from);
     const u = parseDate(params.to);
-    if (f && u && f <= u) {
+    const limit = f && new Date(f.getFullYear() + MAX_CUSTOM_YEARS, f.getMonth(), f.getDate());
+    if (f && u && limit && f <= u && u < limit) {
       const end = new Date(u);
       end.setDate(end.getDate() + 1);
       return {

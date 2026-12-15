@@ -23,6 +23,8 @@
 # misc
 .DS_Store
 *.pem
+# The route folder is named after the file Tesla fetches; it holds code, not a key.
+!/src/app/.well-known/appspecific/com.tesla.3p.public-key.pem/
 
 # debug
 npm-debug.log*

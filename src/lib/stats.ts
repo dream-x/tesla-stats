@@ -38,8 +38,11 @@ export function getPrices(): Prices {
 export function getOdometerDeltas(from: number, to: number): OdometerDelta[] {
   return getDb()
     .prepare(
+      // Compare with the highest earlier reading: after a mistyped low manual entry,
+      // the next real reading must not count the rebound as distance driven.
       `WITH s AS (
-         SELECT ts, odometer_km, LAG(odometer_km) OVER (ORDER BY ts) AS prev
+         SELECT ts, odometer_km,
+           MAX(odometer_km) OVER (ORDER BY ts, id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev
          FROM snapshots WHERE ts < ?
        )
        SELECT ts, odometer_km - prev AS deltaKm FROM s

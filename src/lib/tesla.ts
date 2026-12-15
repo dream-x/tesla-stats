@@ -7,6 +7,8 @@ export const TESLA_SCOPES = "openid offline_access vehicle_device_data";
 const DEFAULT_API_BASE = "https://fleet-api.prd.eu.vn.cloud.tesla.com";
 
 export const MILES_TO_KM = 1.609344;
+// A hung request would hold the shared in-flight poll forever and stop the poller.
+const REQUEST_TIMEOUT_MS = 30_000;
 
 export class VehicleAsleepError extends Error {
   constructor() {
@@ -53,6 +55,7 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(body),
     cache: "no-store",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Tesla token error ${res.status}: ${await res.text()}`);
   return (await res.json()) as TokenResponse;
@@ -103,8 +106,11 @@ async function apiGet<T>(path: string, base = apiBase()): Promise<T> {
   const res = await fetch(`${base}${path}`, {
     headers: { Authorization: `Bearer ${await getAccessToken()}` },
     cache: "no-store",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (res.status === 408) throw new VehicleAsleepError();
+  // A revoked access token would otherwise be reused until its expiry time; refresh it on the next call.
+  if (res.status === 401) setSetting("tesla_expires_at", "0");
   if (!res.ok) throw new Error(`Tesla API ${res.status}: ${(await res.text()).slice(0, 300)}`);
   return ((await res.json()) as { response: T }).response;
 }
@@ -121,7 +127,7 @@ interface VehicleListItem {
 }
 
 export async function resolveVin(): Promise<string> {
-  const vin = process.env.TESLA_VIN || getSetting("tesla_vin");
+  const vin = process.env.TESLA_VIN?.trim() || getSetting("tesla_vin");
   if (vin) return vin;
   const list = await apiGet<VehicleListItem[]>("/api/1/vehicles");
   if (!list.length) throw new Error("No vehicles in the Tesla account");
@@ -149,11 +155,19 @@ export interface VehicleData {
 export async function fetchVehicleData(): Promise<VehicleData> {
   const vin = await resolveVin();
   const endpoints = encodeURIComponent("charge_state;vehicle_state;drive_state");
-  return apiGet<VehicleData>(`/api/1/vehicles/${vin}/vehicle_data?endpoints=${endpoints}`);
+  return apiGet<VehicleData>(`/api/1/vehicles/${encodeURIComponent(vin)}/vehicle_data?endpoints=${endpoints}`);
 }
 
 export function disconnectTesla() {
-  for (const k of ["tesla_access_token", "tesla_refresh_token", "tesla_expires_at", "tesla_vin", "tesla_api_base"]) {
+  for (const k of [
+    "tesla_access_token",
+    "tesla_refresh_token",
+    "tesla_expires_at",
+    "tesla_vin",
+    "tesla_api_base",
+    "tesla_last_status",
+    "tesla_last_error",
+  ]) {
     setSetting(k, null);
   }
 }

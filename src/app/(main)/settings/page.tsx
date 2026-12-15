@@ -88,7 +88,7 @@ async function SettingsContent({ searchParams }: { searchParams: PageProps<"/set
               <dt className="text-neutral-500">{t.settings.vehicle}</dt>
               <dd>
                 {getSetting("tesla_vehicle_name") || "—"}{" "}
-                <span className="text-neutral-500">{process.env.TESLA_VIN || getSetting("tesla_vin") || ""}</span>
+                <span className="text-neutral-500">{process.env.TESLA_VIN?.trim() || getSetting("tesla_vin") || ""}</span>
               </dd>
               <dt className="text-neutral-500">{t.settings.statusLabel}</dt>
               <dd>{lastStatus ? (t.settings.status[lastStatus] ?? lastStatus) : "—"}</dd>
